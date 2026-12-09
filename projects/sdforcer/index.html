@@ -1,0 +1,2861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SDForcer project page">
+    <title>SDForcer: Cell-Local Surface-Distance Forcing for O-Voxel Shape Autoencoding</title>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --bg: #0a0a0f;
+            --bg-card: #13131a;
+            --bg-card-hover: #1a1a24;
+            --text: #e4e4e7;
+            --text-muted: #a1a1aa;
+            --border: #27272a;
+            --accent-gradient: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Background effects */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99, 102, 241, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 0;
+        }
+
+        .bg-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.15;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .bg-glow-1 {
+            top: -200px;
+            left: -100px;
+            background: #6366f1;
+        }
+
+        .bg-glow-2 {
+            bottom: -200px;
+            right: -100px;
+            background: #a855f7;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            background: rgba(10, 10, 15, 0.8);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 80%;
+            margin: 0 auto;
+            padding: 0 24px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--text);
+        }
+
+        /* Hero Section */
+        .hero {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 120px 24px 80px;
+        }
+
+        .hero-content {
+            max-width: 1100px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border-radius: 100px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--primary-light);
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s;
+            letter-spacing: 0.02em;
+        }
+
+        .badge:hover {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        .badge-sig {
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .badge-year {
+            color: var(--primary-light);
+        }
+
+        .badge {
+            margin-bottom: 32px;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            margin-bottom: 24px;
+        }
+
+        h1 .gradient-text {
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-desc {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto 40px;
+            line-height: 1.7;
+        }
+
+        .hero-authors {
+            font-size: 1.05rem;
+            color: var(--text);
+            margin-bottom: 8px;
+            line-height: 1.8;
+        }
+
+        .hero-authors a {
+            color: var(--text);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .hero-authors a:hover {
+            color: var(--primary-light);
+        }
+
+        .hero-authors sup {
+            color: var(--primary-light);
+            font-size: 0.7rem;
+        }
+
+        .hero-affiliations {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .hero-affiliations sup {
+            color: var(--primary-light);
+            font-size: 0.65rem;
+        }
+
+        .hero-footnote {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 36px;
+            font-style: italic;
+        }
+
+        .abstract-text {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+            text-align: justify;
+        }
+
+        .pipeline-image {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .pipeline-image img {
+            width: 100%;
+            max-width: 1400px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .pipeline-caption {
+            margin-top: 16px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Teaser */
+        .teaser-section {
+            padding-top: 0;
+            padding-bottom: 40px;
+        }
+
+        .teaser-wrapper {
+            text-align: center;
+        }
+
+        .teaser-wrapper img {
+            width: 100%;
+            max-width: 80%;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--primary);
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Section common */
+        section {
+            position: relative;
+            z-index: 1;
+            max-width: 80%;
+            margin: 0 auto;
+            padding: 100px 24px;
+        }
+
+        .section-label {
+            font-size: 1.05rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--primary-light);
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 20px;
+        }
+
+        .section-desc {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-bottom: 60px;
+        }
+
+        /* Results Gallery */
+        .results-gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        /* Camera reset button */
+        .sv-reset-btn {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            z-index: 10;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: rgba(10, 10, 15, 0.8);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .sv-reset-btn:hover {
+            background: rgba(99, 102, 241, 0.8);
+            color: #fff;
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        .sv-reset-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Expand button */
+        .sv-expand-btn {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            z-index: 10;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: rgba(10, 10, 15, 0.8);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .sv-expand-btn:hover {
+            background: rgba(99, 102, 241, 0.8);
+            color: #fff;
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        .sv-expand-btn svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Modal overlay */
+        .viewer-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .viewer-modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .viewer-modal {
+            position: relative;
+            width: 90vw;
+            max-width: 1400px;
+        }
+
+        .viewer-modal-close {
+            position: absolute;
+            top: -16px;
+            right: -16px;
+            z-index: 10;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.8);
+            border: none;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .viewer-modal-close:hover {
+            background: rgba(239, 68, 68, 1);
+            transform: scale(1.1);
+        }
+
+        .viewer-modal-content {
+            width: 100%;
+        }
+
+        .viewer-modal-content .results-gallery-item {
+            width: 100%;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .viewer-modal-content .sv-expand-btn {
+            display: none;
+        }
+
+        .viewer-modal-content .rg-input {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .viewer-modal-content .rg-input img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .viewer-modal-content .rg-output.split-viewer {
+            aspect-ratio: 1 / 1;
+            height: auto;
+        }
+
+        .results-gallery-item {
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .rg-input {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0d0d14;
+            border-right: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .rg-input img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .rg-output {
+            background: #13131a;
+            position: relative;
+        }
+
+        .rg-output.split-viewer {
+            height: auto;
+        }
+
+        .rg-output.split-viewer model-viewer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            --poster-color: transparent;
+        }
+
+        @media (max-width: 1200px) {
+            .results-gallery {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .results-gallery {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sv-load-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 10;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(99, 102, 241, 0.8);
+            border: 1px solid rgba(99, 102, 241, 0.5);
+            color: #fff;
+            font-size: 0.65rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sv-load-btn:hover {
+            background: rgba(99, 102, 241, 1);
+        }
+
+        .sv-load-btn.loaded {
+            background: rgba(34, 197, 94, 0.6);
+            border-color: rgba(34, 197, 94, 0.4);
+            pointer-events: none;
+        }
+
+        .sv-normal-toggle {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(10, 10, 15, 0.8);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .sv-normal-toggle input {
+            display: none;
+        }
+
+        .sv-normal-switch {
+            position: relative;
+            width: 28px;
+            height: 14px;
+            border-radius: 7px;
+            background: var(--border);
+            transition: background 0.2s;
+        }
+
+        .sv-normal-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #fff;
+            transition: transform 0.2s;
+        }
+
+        .sv-normal-toggle input:checked + .sv-normal-switch {
+            background: var(--primary);
+        }
+
+        .sv-normal-toggle input:checked + .sv-normal-switch::after {
+            transform: translateX(14px);
+        }
+
+        .sv-normal-text {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateY(-4px);
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(99, 102, 241, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* Pipeline / Method */
+        .pipeline-visual {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 48px;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .pipeline-steps {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .pipeline-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 24px 20px;
+            border-radius: 14px;
+            background: rgba(99, 102, 241, 0.05);
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            min-width: 140px;
+            transition: all 0.3s;
+        }
+
+        .pipeline-step:hover {
+            background: rgba(99, 102, 241, 0.1);
+            transform: scale(1.05);
+        }
+
+        .pipeline-step .step-icon {
+            font-size: 2rem;
+        }
+
+        .pipeline-step .step-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .pipeline-step .step-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .pipeline-arrow {
+            font-size: 1.5rem;
+            color: var(--primary-light);
+        }
+
+        /* Results / Gallery */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .gallery-item {
+            aspect-ratio: 1;
+            border-radius: 16px;
+            overflow: hidden;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .gallery-item:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: scale(1.02);
+        }
+
+        .gallery-item .gallery-label {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            background: rgba(10, 10, 15, 0.8);
+            padding: 4px 12px;
+            border-radius: 8px;
+        }
+
+        /* Viewer */
+        .results-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-top: 30px;
+        }
+
+        .results-row + .results-row {
+            margin-top: 20px;
+        }
+
+        .result-item {
+            display: flex;
+            flex-direction: column;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+        }
+
+        .result-label {
+            text-align: center;
+            padding: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-label-ours {
+            color: var(--primary-light);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .result-input-img {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 1 / 1;
+            background: #0d0d14;
+            overflow: hidden;
+        }
+
+        .result-input-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Split viewer (wireframe/textured comparison) */
+        .split-viewer {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .split-viewer model-viewer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            --poster-color: transparent;
+        }
+
+        .split-viewer .sv-textured {
+            z-index: 1;
+            background: #13131a;
+        }
+
+        .split-viewer .sv-wireframe {
+            z-index: 2;
+            background: #0d0d14;
+            pointer-events: none;
+        }
+
+        .sv-slider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            z-index: 10;
+            cursor: ew-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sv-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.7);
+            box-shadow: 0 0 6px rgba(99, 102, 241, 0.4);
+        }
+
+        .sv-handle {
+            position: relative;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+        }
+
+        @media (max-width: 1200px) {
+            .results-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 500px) {
+            .results-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .viewer-container {
+            margin-top: 20px;
+        }
+
+        /* Sync toggle */
+        .sync-toggle {
+            margin-top: 16px;
+        }
+
+        .toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-label input {
+            display: none;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 38px;
+            height: 20px;
+            border-radius: 10px;
+            background: var(--border);
+            transition: background 0.2s;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            transition: transform 0.2s;
+        }
+
+        .toggle-label input:checked + .toggle-switch {
+            background: var(--primary);
+        }
+
+        .toggle-label input:checked + .toggle-switch::after {
+            transform: translateX(18px);
+        }
+
+        .toggle-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .comparison-viewer {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #13131a;
+            border: 1px solid #27272a;
+            user-select: none;
+        }
+
+        .viewer-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            --poster-color: transparent;
+        }
+
+        .viewer-left {
+            z-index: 2;
+            background: #0d0d14;
+            pointer-events: none;
+        }
+
+        .viewer-right {
+            z-index: 1;
+            background: #13131a;
+        }
+
+        .comparison-slider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            z-index: 10;
+            cursor: ew-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slider-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 0 8px rgba(99, 102, 241, 0.5);
+        }
+
+        .slider-handle {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 12px rgba(99, 102, 241, 0.5);
+            color: #fff;
+        }
+
+        .slider-handle svg:first-child {
+            margin-right: -6px;
+        }
+
+        .slider-handle svg:last-child {
+            margin-left: -6px;
+        }
+
+        .comparison-label {
+            position: absolute;
+            top: 16px;
+            z-index: 5;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 4px 12px;
+            border-radius: 8px;
+            background: rgba(10, 10, 15, 0.8);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .label-left {
+            left: 16px;
+        }
+
+        .label-right {
+            right: 16px;
+        }
+
+        .viewer-caption {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 16px;
+        }
+
+        /* Code block */
+        .code-block {
+            background: #0d0d14;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-top: 40px;
+        }
+
+        .code-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 20px;
+            background: rgba(99, 102, 241, 0.05);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .code-dot:nth-child(1) { background: #ef4444; }
+        .code-dot:nth-child(2) { background: #eab308; }
+        .code-dot:nth-child(3) { background: #22c55e; }
+
+        .code-header span {
+            margin-left: 12px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .code-body {
+            padding: 24px;
+            overflow-x: auto;
+        }
+
+        .code-body pre {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.875rem;
+            line-height: 1.7;
+            color: var(--text-muted);
+        }
+
+        .code-body .keyword { color: #c084fc; }
+        .code-body .string { color: #34d399; }
+        .code-body .comment { color: #52525b; }
+        .code-body .func { color: #60a5fa; }
+
+        /* Citation */
+        .citation-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            margin-top: 40px;
+        }
+
+        .citation-box pre {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.7;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        /* Footer */
+        footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 60px 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        footer p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        footer a {
+            color: var(--primary-light);
+            text-decoration: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .hero {
+                padding: 100px 20px 60px;
+            }
+
+            .pipeline-steps {
+                flex-direction: column;
+            }
+
+            .pipeline-arrow {
+                transform: rotate(90deg);
+            }
+
+            section {
+                padding: 60px 20px;
+            }
+        }
+
+        /* Animations */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .todo { color: #f59e0b; font-weight: 600; }
+        .placeholder-block { aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--border);
+            border-radius: 14px; color: var(--text-muted); background: var(--bg-card); }
+        .placeholder-viewer { width: 100%; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; background: #0d0d14; }
+        .placeholder-text { color: var(--text-muted); font-size: 0.85rem; }
+        .category-title { margin: 36px 0 14px; font-size: 1.05rem; font-weight: 600; color: var(--text); }
+        #results .results-gallery { grid-template-columns: repeat(2, 1fr); }
+        .vae-grid { display: flex; flex-direction: column; gap: 18px; }
+        .vae-row { display: grid; grid-template-columns: 160px 1fr 1fr; gap: 18px; align-items: center; }
+        .vae-row-title { font-weight: 600; color: var(--text); }
+        .vae-card { aspect-ratio: 1 / 1; border-radius: 14px; border: 1px solid var(--border); background: #fff var(--bg-image) center / cover;
+            position: relative; cursor: pointer; overflow: hidden; transition: transform 0.2s, border-color 0.2s; }
+        .vae-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+        .vae-name { position: absolute; left: 10px; bottom: 8px; font-size: 0.75rem; padding: 2px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); color: #e4e4e7; }
+        @media (max-width: 700px) { .vae-row { grid-template-columns: 1fr 1fr; } .vae-row-title { grid-column: 1 / -1; } }
+        .vae-modal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.88); flex-direction: column;
+            align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+        .vae-close { position: absolute; top: 14px; right: 30px; font-size: 46px; color: #f1f1f1; cursor: pointer; line-height: 1; }
+        .vae-close:hover { color: var(--primary-light); }
+        .vae-modal-title { color: var(--text); font-weight: 600; margin-bottom: 10px; }
+        .vae-modal-body { width: 85vw; height: 82vh; display: grid; grid-template-columns: 1fr; }
+        .vae-pane { position: relative; background: #1a1a22; border-radius: 10px; overflow: hidden; }
+        .vae-pane model-viewer { width: 100%; height: 100%; }
+        .vae-pane-label { position: absolute; top: 10px; left: 12px; z-index: 2; font-size: 0.8rem; padding: 3px 8px; border-radius: 6px;
+            background: rgba(0, 0, 0, 0.6); color: #e4e4e7; }
+:root {
+    --primary: #6240cb;
+    --primary-light: #6845cd;
+    --primary-dark: #4b2baf;
+    --bg: #f8f6ef;
+    --bg-card: #fffefa;
+    --bg-card-hover: #eee8ff;
+    --text: #221d36;
+    --text-muted: #5e546c;
+    --border: #d9d1e4;
+    --accent-gradient: linear-gradient(135deg, #6846d6, #5130b9);
+    --ink: #2b233d;
+    --lilac: #e4d9ff;
+    --mint: #cdf8e8;
+    --gutter: clamp(20px, 5vw, 80px);
+}
+
+html {
+    scroll-padding-top: 100px;
+}
+
+body {
+    font-family: "DM Sans", system-ui, sans-serif;
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary-dark);
+    outline-offset: 4px;
+}
+
+.bg-grid, .bg-glow {
+    display: none;
+}
+
+nav {
+    background: rgba(248, 246, 239, .94);
+    border-bottom: 2px solid var(--ink);
+}
+
+.nav-inner {
+    max-width: 1440px;
+    height: 66px;
+    padding: 0 var(--gutter);
+    gap: 26px;
+}
+
+.logo {
+    flex: 0 0 auto;
+    color: var(--ink);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    font: 1.28rem/1 "Archivo Black", system-ui, sans-serif;
+    letter-spacing: -.06em;
+    text-decoration: none;
+}
+
+.logo::after {
+    content: "";
+    display: inline-block;
+    width: .55rem;
+    height: .55rem;
+    margin-left: .43rem;
+    background: var(--mint);
+    border: 1.5px solid var(--ink);
+    transform: rotate(45deg);
+    vertical-align: .12em;
+}
+
+.nav-links {
+    gap: clamp(14px, 2.5vw, 36px);
+}
+
+.nav-links a {
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+.nav-links a:hover, footer a:hover {
+    color: var(--primary-dark);
+    text-decoration: underline;
+    text-underline-offset: .22em;
+}
+
+.hero {
+    min-height: auto;
+    display: block;
+    text-align: left;
+    padding: 126px var(--gutter) 68px;
+    border-bottom: 2px solid var(--ink);
+    background:
+        radial-gradient(circle at center, #6240cb2b 1px, transparent 1.5px) right top / 14px 14px,
+        linear-gradient(112deg, #f8f6ef 52%, #eee7ff 52%, #eee7ff 83%, #d8f7ed 83%);
+    overflow: hidden;
+}
+
+.hero-content {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(25px, 5vw, 88px);
+}
+
+.hero-topic {
+    display: inline-block;
+    margin-bottom: 18px;
+    padding: 5px 11px;
+    background: var(--mint);
+    border: 1.5px solid var(--ink);
+    box-shadow: 3px 3px var(--ink);
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .085em;
+    text-transform: uppercase;
+}
+
+.hero h1 {
+    margin-bottom: 20px;
+    color: var(--ink);
+    font: clamp(2.6rem, 6.15vw, 6.2rem) / .99 "Archivo Black", "DM Sans", system-ui, sans-serif;
+    letter-spacing: -.085em;
+}
+
+.hero-paper-title {
+    display: block;
+    margin-top: 14px;
+    font: 700 clamp(1.05rem, 2vw, 1.5rem) / 1.3 "DM Sans", system-ui, sans-serif;
+    letter-spacing: -.02em;
+}
+
+.hero-authors {
+    font-size: .96rem;
+}
+
+.hero-affiliations {
+    margin-bottom: 26px;
+}
+
+.hero-buttons {
+    justify-content: flex-start;
+    gap: 10px;
+}
+
+.btn {
+    padding: 9px 14px;
+    border: 1.5px solid var(--ink);
+    border-radius: 5px;
+    font-weight: 750;
+}
+
+.btn-primary {
+    background: var(--primary);
+    box-shadow: 3px 3px var(--ink);
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+    box-shadow: 4px 5px var(--ink);
+}
+
+.btn-mint {
+    background: var(--mint);
+    color: var(--ink);
+    box-shadow: 3px 3px var(--ink);
+}
+
+.btn-mint:hover {
+    background: #b5f2dc;
+    transform: translateY(-2px);
+    box-shadow: 4px 5px var(--ink);
+}
+
+.btn-lilac {
+    background: var(--lilac);
+    color: var(--ink);
+    box-shadow: 3px 3px var(--ink);
+}
+
+.btn-lilac:hover {
+    background: #d5c4ff;
+    transform: translateY(-2px);
+    box-shadow: 4px 5px var(--ink);
+}
+
+.hero-resources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 15px;
+    list-style: none;
+    margin-top: 23px;
+    font-size: .84rem;
+}
+
+.hero-resources a {
+    color: var(--text-muted);
+    font-weight: 700;
+    text-decoration-color: #79659d;
+    text-underline-offset: .24em;
+}
+
+.hero-resources a:hover {
+    color: var(--primary-dark);
+}
+
+.hero-art {
+    min-width: 0;
+    width: 100%;
+    max-width: 520px;
+    justify-self: end;
+}
+
+.hero-panels {
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 1;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 7px 7px var(--ink);
+    background: #fff;
+    overflow: hidden;
+}
+
+.hero-panels img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.hero-art figcaption {
+    margin-top: 15px;
+    text-align: right;
+    color: var(--text-muted);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+section {
+    max-width: 1440px;
+    padding: clamp(42px, 6vw, 86px) var(--gutter);
+}
+
+section + section {
+    border-top: 1px solid var(--border);
+}
+
+.section-label {
+    display: flex;
+    align-items: center;
+    gap: .55em;
+    color: var(--ink);
+    font: clamp(1.35rem, 3vw, 2.35rem) / 1.13 "Archivo Black", "DM Sans", system-ui, sans-serif;
+    letter-spacing: -.06em;
+    text-transform: none;
+}
+
+.section-label::before {
+    content: "";
+    flex: 0 0 .55em;
+    aspect-ratio: 1;
+    margin: 0 .12em;
+    border: 1.5px solid var(--ink);
+    background: var(--lilac);
+    transform: rotate(45deg);
+}
+
+.section-desc {
+    max-width: 77ch;
+    margin-bottom: 24px;
+}
+
+#abstract {
+    padding-block: clamp(28px, 4vw, 56px);
+}
+
+.abstract-text {
+    text-align: left;
+}
+
+.todo {
+    color: #835319;
+}
+
+.category-title, .vae-row-title {
+    font-weight: 800;
+}
+
+.category-title {
+    width: fit-content;
+    padding: 3px 10px;
+    margin-top: 30px;
+    background: var(--lilac);
+    border-left: 3px solid var(--primary-dark);
+}
+
+.vae-row {
+    min-width: 0;
+    grid-template-columns: minmax(0, 9rem) repeat(2, minmax(0, 1fr));
+}
+
+.vae-card, .results-gallery-item, .result-item, .citation-box {
+    border: 1.5px solid var(--ink);
+    border-radius: 7px;
+    box-shadow: 3px 3px var(--lilac);
+}
+
+.vae-card {
+    width: 100%;
+    font: inherit;
+    text-align: left;
+}
+
+.vae-load {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+}
+
+.vae-card:is(:hover, :focus-visible) .vae-load {
+    background: var(--primary-dark);
+}
+
+.vae-desc {
+    margin-bottom: 5px;
+}
+
+.vae-storage-note {
+    margin-bottom: 24px;
+    color: var(--text-muted);
+    font-size: .9rem;
+}
+
+.viewer-reminder {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 36rem;
+    padding: 5px 15px 5px 8px;
+    margin-bottom: 24px;
+    border: 1px solid var(--ink);
+    border-radius: 7px;
+    background: var(--lilac);
+    box-shadow: 3px 3px var(--ink);
+    color: var(--ink);
+    font-size: .93rem;
+    font-weight: 700;
+}
+
+.viewer-reminder img {
+    width: 58px;
+    height: 58px;
+    flex: 0 0 58px;
+    object-fit: contain;
+}
+
+.vae-name {
+    right: 10px;
+    width: fit-content;
+    max-width: calc(100% - 20px);
+    overflow-wrap: anywhere;
+}
+
+.result-label-ours {
+    background: var(--lilac);
+    color: var(--primary-dark);
+}
+
+.rg-input, .result-input-img {
+    background: #ede7f5;
+}
+
+.rg-output, .split-viewer .sv-textured {
+    background: #e8e2f8;
+}
+
+.split-viewer .sv-wireframe {
+    background: #f6f2fc;
+}
+
+.placeholder-viewer {
+    background: repeating-linear-gradient(135deg, #f3eef8 0 8px, #eee8f4 8px 9px);
+}
+
+.placeholder-block {
+    min-height: 120px;
+    max-height: 17rem;
+    gap: .35em;
+    padding: 18px;
+    text-align: center;
+}
+
+.sv-load-btn, .sv-load-btn:hover {
+    background: var(--primary);
+    border-color: var(--primary-dark);
+}
+
+.sv-load-btn.loaded {
+    background: #23634d;
+    border-color: #23634d;
+}
+
+.sv-normal-text {
+    color: #f3eafa;
+}
+
+.sv-line {
+    background: var(--primary);
+}
+
+.vae-modal-title {
+    color: #fff;
+}
+
+footer {
+    padding: 36px var(--gutter) 42px;
+    background: var(--lilac);
+    border-top: 2px solid var(--ink);
+}
+
+footer .template-credit {
+    margin-top: 6px;
+}
+
+footer a {
+    color: var(--primary-dark);
+    font-weight: 750;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+@media (max-width: 900px) {
+    .nav-links {
+        display: flex;
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 16px;
+        overflow-x: auto;
+        padding: 7px 4px;
+    }
+
+    .hero-content {
+        grid-template-columns: minmax(0, 1fr) minmax(0, .97fr);
+    }
+
+    .hero-panels {
+        aspect-ratio: 1;
+    }
+}
+
+@media (max-width: 700px) {
+    html {
+        scroll-padding-top: 106px;
+    }
+
+    .nav-inner {
+        height: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        padding-top: 12px;
+        padding-bottom: 3px;
+    }
+
+    .nav-links {
+        margin-inline: -4px;
+    }
+
+    .hero {
+        padding-top: 116px;
+        padding-bottom: 40px;
+        background: linear-gradient(155deg, var(--bg) 50%, #f0e9ff 50%, #e7f9f1);
+    }
+
+    .hero-content {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 26px;
+    }
+
+    .hero-art {
+        width: min(100%, 460px);
+        justify-self: start;
+    }
+
+    .hero-panels {
+        aspect-ratio: 1;
+        box-shadow: 5px 5px var(--ink);
+    }
+
+    .vae-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+    #results .results-gallery {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fade-in, .btn, .vae-card {
+        transition: none;
+    }
+}
+
+.viewer-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    z-index: 20;
+}
+
+.results-row > .viewer-toolbar {
+    grid-column: 1 / -1;
+}
+
+.split-viewer > .viewer-toolbar {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    pointer-events: none;
+}
+
+.viewer-action {
+    border: 1px solid var(--primary-dark);
+    border-radius: 5px;
+    background: var(--primary);
+    color: #fff;
+    line-height: 1.3;
+    font-family: inherit;
+    font-size: .72rem;
+    font-weight: 700;
+    padding: 5px 7px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.viewer-action:hover, .viewer-action[aria-pressed="true"] {
+    background: var(--primary-dark);
+}
+
+.viewer-action[hidden], .sv-slider[hidden] {
+    display: none;
+}
+
+.viewer-status {
+    flex: 1 0 100%;
+    display: block;
+    max-width: 100%;
+    padding: 4px 6px;
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: .72rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    user-select: text;
+    pointer-events: auto;
+}
+
+.viewer-status:empty {
+    display: none;
+}
+
+.viewer-normal-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.sv-slider {
+    touch-action: none;
+}
+
+.vae-modal.open {
+    display: flex;
+}
+
+.vae-close {
+    border: 0;
+    background: none;
+}
+
+.vae-pane > .viewer-status {
+    position: absolute;
+    z-index: 5;
+    left: 12px;
+    top: 12px;
+    right: 12px;
+}
+
+.vae-pane > .viewer-action {
+    position: absolute;
+    z-index: 6;
+    left: 12px;
+    bottom: 12px;
+}
+
+
+.split-viewer .sv-wireframe { pointer-events: auto; }
+
+.method-overview {
+    max-width: 85ch;
+}
+
+.method-overview:not(:last-child) {
+    margin-bottom: 10px;
+}
+
+.method-figures {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    gap: 18px;
+}
+
+.method-figure {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #fff;
+    border: 1.5px solid var(--ink);
+    border-radius: 7px;
+    box-shadow: 3px 3px var(--lilac);
+}
+
+.method-figure a {
+    display: grid;
+    align-items: center;
+    flex: 1;
+    padding: clamp(6px, 1vw, 14px);
+}
+
+.method-figure a:focus-visible {
+    outline-offset: -4px;
+}
+
+.method-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+@media (max-width: 760px) {
+    .method-figures {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-inner">
+            <a class="logo" href="#top">SDForcer</a>
+            <ul class="nav-links">
+                <li><a href="#abstract">Abstract</a></li>
+                <li><a href="#method">Method</a></li>
+                <li><a href="#vae">VAE</a></li>
+                <li><a href="#results">Results</a></li>
+                <li><a href="#comparisons">Comparisons</a></li>
+                <li><a href="#citation">Citation</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="hero" id="top">
+        <div class="hero-content">
+            <div class="hero-copy">
+                <p class="hero-topic">Shape VAE &amp; Image-to-3D</p>
+                <h1 aria-label="SDForcer: Cell-Local Surface-Distance Forcing for O-Voxel Shape Autoencoding">SDForcer <span class="hero-paper-title">Cell-Local Surface-Distance Forcing for O-Voxel Shape Autoencoding</span></h1>
+                <p class="hero-authors">Shengming Cao, Jiaming Zhang, Zhenkai Wang, Yuchi Ma, Xinglin Hou</p>
+                <div class="hero-buttons">
+                    <a href="#vae" class="btn btn-primary">VAE Reconstruction <span aria-hidden="true">↘</span></a>
+                    <a href="#results" class="btn btn-mint">Image-to-3D Results <span aria-hidden="true">↘</span></a>
+                    <a href="#comparisons" class="btn btn-lilac">Comparisons to others <span aria-hidden="true">↘</span></a>
+                </div>
+                <ul class="hero-resources">
+                    <li><a href="#">arXiv</a></li>
+                    <li><a href="https://github.com/Voxoul/SDForcer">Code</a></li>
+                    <li><a href="https://huggingface.co/Voxoul/SDForcer">Model</a></li>
+                </ul>
+            </div>
+            <figure class="hero-art">
+                <div class="hero-panels">
+                    <img src="assets/sdforcer_2x2_front.png" width="2048" height="2048" decoding="async"
+                         alt="Front views of four SDForcer image-to-3D textured meshes: anime character, floating wizard island, obsidian dragon, and exploration mech.">
+                </div>
+                <figcaption>Image-to-3D results · Anime, Architecture, Creatures &amp; Machinery</figcaption>
+            </figure>
+        </div>
+    </div>
+
+    <!-- Abstract -->
+    <section id="abstract">
+        <div class="fade-in">
+            <div class="section-label">Abstract</div>
+            <p class="abstract-text">The reconstruction fidelity of a shape variational autoencoder bounds the geometry available to a downstream 3D generator. Mesh decoders are either field-based, extracting the surface from a scalar field, or field-free, like O-Voxel in TRELLIS.2, which predicts each active cell&#x27;s mesh attributes directly as a strong practical baseline. Yet nothing in a field-free decoder locates the surface relative to the cell&#x27;s corners, edges, and dual vertex. Without this local geometric context, direct attribute and rendering losses leave sub-voxel vertex placement under-constrained, especially on occluded interior surfaces, and lack local cues to reject false-positive borderline voxels. We present SDForcer, which introduces corner query features into the O-Voxel decoder via a shared coordinate-conditioned operator on each active cell feature to predict the dual vertex and quad-splitting weight. During training, a linear readout on this operator forms an auxiliary cell-local distance field constrained at the eight corners by unsigned distance magnitudes, which also enter the encoder. Edge-zero and dual-point objectives add targeted supervision at surface crossings and dual vertices. Because these query features remain on the inference path without contouring the field, SDForcer improves geometric reconstruction while keeping mesh extraction field-free for open, non-manifold, and thin shapes. On Toys4k-PBR at resolution 512, under the same training budget and 32-channel latent width as fine-tuned TRELLIS.2, SDForcer lowers all-surface mesh distance by 4.4% (lower on 96% of shapes) and matches or exceeds it on all six metrics with a calibrated decoding threshold. Gains hold on a harder Sketchfab test set and transfer without retraining from resolution 512 to 1024, lowering mesh distance on both sets by 4.9% and 2.1% over the fine-tuned baseline (8.4% and 14.4% over official TRELLIS.2). Expanding the latent from 32 to 64 channels widens the margin to 6.4% and makes SDForcer best on every metric, showing that the added distance information benefits from higher latent capacity. We find that, without sign supervision, the field learns to change sign across most edges the surface crosses, reflecting an intrinsic link between the learned field and the surface. Image-to-3D experiments confirm that these gains carry over to generation, and we will release all code and trained weights.</p>
+        </div>
+    </section>
+
+
+
+    <!-- Method -->
+    <section id="method">
+        <div class="fade-in">
+            <div class="section-label">Method</div>
+            <h2 class="section-title">Framework Overview</h2>
+            <p class="section-desc method-overview">
+                The first image shows how SDForcer adds a local distance field to each active cell.
+                The corner query features predict the dual vertex and split weight.
+                The field value itself never enters the mesh, leaving O-Voxel extraction unchanged.
+            </p>
+            <p class="section-desc method-overview">
+                The second image shows four local losses. Three train the field to match unsigned
+                distances at the eight corners, reach zero at known edge crossings, and stay near zero
+                at the ground-truth dual vertex. The fourth updates the predicted dual vertex so its
+                interpolated field value matches that of the ground-truth vertex, with the field held fixed.
+            </p>
+        </div>
+        <div class="method-figures fade-in">
+            <figure class="method-figure">
+                <a href="assets/framework-figure-2.png" target="_blank" rel="noopener" aria-label="Open the first image at full size">
+                    <img src="assets/framework-figure-2.png" width="1012" height="571" loading="lazy" decoding="async"
+                         alt="Corner query features predict O-Voxel attributes and feed a training-only local distance field.">
+                </a>
+            </figure>
+            <figure class="method-figure">
+                <a href="assets/framework-figure-3.png" target="_blank" rel="noopener" aria-label="Open the second image at full size">
+                    <img src="assets/framework-figure-3.png" width="1001" height="707" loading="lazy" decoding="async"
+                         alt="Four local supervision terms act on corner magnitudes, edge crossings, ground-truth and predicted dual vertices.">
+                </a>
+            </figure>
+        </div>
+    </section>
+
+    <!-- VAE -->
+    <section id="vae">
+        <div class="fade-in">
+            <div class="section-label">VAE Reconstruction</div>
+            <p class="section-desc vae-desc">Shape VAE at resolution 1024: reconstructions of our image-to-3D meshes and of held-out TexVerse objects.</p>
+            <p class="vae-storage-note">VAE reconstructions are compressed with Draco to reduce file size.</p>
+        </div>
+        <div class="vae-grid fade-in">
+            <div class="vae-row"><div class="vae-row-title">Characters</div><button type="button" class="vae-card" data-recon="vae/01-cg-characters__4-dwarf-artisan.glb" data-name="dwarf-artisan" aria-label="Load 3D for dwarf-artisan" style="--bg-image: url('vae/01-cg-characters__4-dwarf-artisan.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">dwarf-artisan</span></button><button type="button" class="vae-card" data-recon="vae/175_e636b1fced0d420fb4f010bc7c0b7c40_4096.glb" data-name="TexVerse" aria-label="Load 3D for TexVerse" style="--bg-image: url('vae/175_e636b1fced0d420fb4f010bc7c0b7c40_4096.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">TexVerse</span></button></div>
+            <div class="vae-row"><div class="vae-row-title">Anime Characters</div><button type="button" class="vae-card" data-recon="vae/02-anime-characters__5-mecha-girl.glb" data-name="green-chibi" aria-label="Load 3D for green-chibi" style="--bg-image: url('vae/02-anime-characters__5-mecha-girl.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">green-chibi</span></button><button type="button" class="vae-card" data-recon="vae/02-anime-characters__4-catgirl-adventurer.glb" data-name="catgirl-adventurer" aria-label="Load 3D for catgirl-adventurer" style="--bg-image: url('vae/02-anime-characters__4-catgirl-adventurer.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">catgirl-adventurer</span></button></div>
+            <div class="vae-row"><div class="vae-row-title">Furniture</div><button type="button" class="vae-card" data-recon="vae/04-furniture__1-baroque-armchair.glb" data-name="baroque-armchair" aria-label="Load 3D for baroque-armchair" style="--bg-image: url('vae/04-furniture__1-baroque-armchair.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">baroque-armchair</span></button><button type="button" class="vae-card" data-recon="vae/91_74ed1d5f57794034976066c0a8790ee1_2048.glb" data-name="TexVerse" aria-label="Load 3D for TexVerse" style="--bg-image: url('vae/91_74ed1d5f57794034976066c0a8790ee1_2048.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">TexVerse</span></button></div>
+            <div class="vae-row"><div class="vae-row-title">Architecture</div><button type="button" class="vae-card" data-recon="vae/05-miniature-architecture__1-floating-wizard-island.glb" data-name="floating-wizard-island" aria-label="Load 3D for floating-wizard-island" style="--bg-image: url('vae/05-miniature-architecture__1-floating-wizard-island.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">floating-wizard-island</span></button><button type="button" class="vae-card" data-recon="vae/114_974394f649554fc38d82585b22f10a2d_4096.glb" data-name="TexVerse" aria-label="Load 3D for TexVerse" style="--bg-image: url('vae/114_974394f649554fc38d82585b22f10a2d_4096.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">TexVerse</span></button></div>
+            <div class="vae-row"><div class="vae-row-title">Creatures</div><button type="button" class="vae-card" data-recon="vae/07-creatures__1-eldritch-deity.glb" data-name="eldritch-deity" aria-label="Load 3D for eldritch-deity" style="--bg-image: url('vae/07-creatures__1-eldritch-deity.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">eldritch-deity</span></button><button type="button" class="vae-card" data-recon="vae/101_86ad83ef96914cf0bdea7948146aa1ce_1024.glb" data-name="TexVerse" aria-label="Load 3D for TexVerse" style="--bg-image: url('vae/101_86ad83ef96914cf0bdea7948146aa1ce_1024.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">TexVerse</span></button></div>
+            <div class="vae-row"><div class="vae-row-title">Machinery &amp; Vehicles</div><button type="button" class="vae-card" data-recon="vae/08-machinery-vehicles__3-retro-robot.glb" data-name="retro-robot" aria-label="Load 3D for retro-robot" style="--bg-image: url('vae/08-machinery-vehicles__3-retro-robot.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">retro-robot</span></button><button type="button" class="vae-card" data-recon="vae/106_8b36ff16d9de44b5b738bf27e0ba4245_4096.glb" data-name="TexVerse" aria-label="Load 3D for TexVerse" style="--bg-image: url('vae/106_8b36ff16d9de44b5b738bf27e0ba4245_4096.jpg');"><span class="vae-load viewer-action" aria-hidden="true">Load 3D</span><span class="vae-name">TexVerse</span></button></div>
+        </div>
+    </section>
+    <div id="vaeModal" class="vae-modal" role="dialog" aria-modal="true" aria-labelledby="vaeTitle">
+        <button type="button" class="vae-close" aria-label="Close 3D viewer">&times;</button>
+        <div class="vae-modal-title" id="vaeTitle"></div>
+        <div class="vae-modal-body" id="vaeBody"></div>
+    </div>
+
+    <!-- Results -->
+    <section id="results">
+        <div class="fade-in">
+            <div class="section-label">Image-to-3D Results</div>
+            <p class="section-desc">
+                Our image-to-3D results are strong across a wide range of object categories.
+                Fine details in character models remain challenging.
+                The image-to-3D model received limited training on a small collection of open-source data,
+                leaving room for improvement with more data and further training.
+            </p>
+            <p class="section-desc">
+                Each example pairs an input image with its generated 3D model.
+                Click "Load 3D" to inspect it. Drag to rotate, scroll to zoom. Drag the slider to compare textured and geometry views.
+            </p>
+        </div>
+        
+        <aside class="viewer-reminder fade-in" aria-label="3D viewer reminder">
+            <img src="assets/viewer-helper.webp" alt="" width="64" height="64" loading="lazy" decoding="async">
+            <p>Close the 3D viewer when you&rsquo;re done to free up memory.</p>
+        </aside>
+<div class="category-title fade-in">Characters</div>
+<div class="results-gallery fade-in">
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/01-cg-characters/1-silver-knight.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/01-cg-characters/1-silver-knight.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/01-cg-characters/1-silver-knight.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/01-cg-characters/4-dwarf-artisan.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/01-cg-characters/4-dwarf-artisan.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/01-cg-characters/4-dwarf-artisan.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+</div>
+<div class="category-title fade-in">Anime Characters</div>
+<div class="results-gallery fade-in">
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/02-anime-characters/5-mecha-girl.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/02-anime-characters/5-mecha-girl.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/02-anime-characters/5-mecha-girl.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/02-anime-characters/3-keqing.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/02-anime-characters/3-keqing.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/02-anime-characters/3-keqing.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+</div>
+<div class="category-title fade-in">Furniture</div>
+<div class="results-gallery fade-in">
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/04-furniture/1-baroque-armchair.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/04-furniture/1-baroque-armchair.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/04-furniture/1-baroque-armchair.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/04-furniture/3-watchmaker-desk.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/04-furniture/3-watchmaker-desk.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/04-furniture/3-watchmaker-desk.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+</div>
+<div class="category-title fade-in">Architecture</div>
+<div class="results-gallery fade-in">
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/05-miniature-architecture/1-floating-wizard-island.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/05-miniature-architecture/1-floating-wizard-island.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/05-miniature-architecture/1-floating-wizard-island.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/06-buildings/2-chinese-temple.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/06-buildings/2-chinese-temple.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/06-buildings/2-chinese-temple.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+</div>
+<div class="category-title fade-in">Creatures</div>
+<div class="results-gallery fade-in">
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/07-creatures/1-eldritch-deity.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/07-creatures/1-eldritch-deity.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/07-creatures/1-eldritch-deity.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/07-creatures/2-obsidian-dragon.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/07-creatures/2-obsidian-dragon.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/07-creatures/2-obsidian-dragon.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+</div>
+<div class="category-title fade-in">Machinery &amp; Vehicles</div>
+<div class="results-gallery fade-in">
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/08-machinery-vehicles/2-exploration-mech.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/08-machinery-vehicles/2-exploration-mech.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/08-machinery-vehicles/2-exploration-mech.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+<div class="results-gallery-item">
+    <div class="rg-input"><img src="results/08-machinery-vehicles/3-retro-robot.png" alt="Input" loading="lazy" /></div>
+    <div class="rg-output split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/08-machinery-vehicles/3-retro-robot.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/08-machinery-vehicles/3-retro-robot.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div>
+</div>
+</div>
+    </section>
+
+    <!-- Comparisons -->
+    <section id="comparisons">
+        <div class="fade-in">
+            <div class="section-label">Comparisons</div>
+            <p class="section-desc">
+                Click "Load 3D" to compare models generated from the same input image.
+                Drag to rotate, right-drag to pan, and scroll to zoom. Camera movements
+                are synchronized within each row.
+            </p>
+            <div class="sync-toggle">
+                <label class="toggle-label">
+                    <input type="checkbox" id="syncSliderToggle" checked />
+                    <span class="toggle-switch"></span>
+                    <span class="toggle-text">Sync sliders within row</span>
+                </label>
+            </div>
+        </div>
+<div class="results-row fade-in" data-row="0">
+<div class="result-item"><div class="result-label">Input</div><div class="result-input-img"><img src="results/01-cg-characters/1-silver-knight.png" alt="Input" loading="lazy" /></div></div>
+<div class="result-item"><div class="result-label result-label-ours">Ours</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/01-cg-characters/1-silver-knight.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/01-cg-characters/1-silver-knight.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+<div class="result-item"><div class="result-label">TRELLIS.2</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="compa/trellis2/01-cg-characters/1-silver-knight.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="compa/trellis2/01-cg-characters/1-silver-knight.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+<div class="result-item"><div class="result-label">Pixal3D</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="compa/pixal3d/01-cg-characters/1-silver-knight.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="compa/pixal3d/01-cg-characters/1-silver-knight.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+</div>
+<div class="results-row fade-in" data-row="1">
+<div class="result-item"><div class="result-label">Input</div><div class="result-input-img"><img src="results/08-machinery-vehicles/3-retro-robot.png" alt="Input" loading="lazy" /></div></div>
+<div class="result-item"><div class="result-label result-label-ours">Ours</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/08-machinery-vehicles/3-retro-robot.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/08-machinery-vehicles/3-retro-robot.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+<div class="result-item"><div class="result-label">TRELLIS.2</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="compa/trellis2/08-machinery-vehicles/3-retro-robot.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="compa/trellis2/08-machinery-vehicles/3-retro-robot.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+<div class="result-item"><div class="result-label">Pixal3D</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="compa/pixal3d/08-machinery-vehicles/3-retro-robot.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="compa/pixal3d/08-machinery-vehicles/3-retro-robot.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+</div>
+<div class="results-row fade-in" data-row="2">
+<div class="result-item"><div class="result-label">Input</div><div class="result-input-img"><img src="results/04-furniture/1-baroque-armchair.png" alt="Input" loading="lazy" /></div></div>
+<div class="result-item"><div class="result-label result-label-ours">Ours</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/04-furniture/1-baroque-armchair.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/04-furniture/1-baroque-armchair.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+<div class="result-item"><div class="result-label">TRELLIS.2</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="compa/trellis2/04-furniture/1-baroque-armchair.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="compa/trellis2/04-furniture/1-baroque-armchair.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+<div class="result-item"><div class="result-label">Pixal3D</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="compa/pixal3d/04-furniture/1-baroque-armchair.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="compa/pixal3d/04-furniture/1-baroque-armchair.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+</div>
+<div class="results-row fade-in" data-row="3">
+<div class="result-item"><div class="result-label">Input</div><div class="result-input-img"><img src="results/05-miniature-architecture/1-floating-wizard-island.png" alt="Input" loading="lazy" /></div></div>
+<div class="result-item"><div class="result-label result-label-ours">Ours</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="results/05-miniature-architecture/1-floating-wizard-island.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="results/05-miniature-architecture/1-floating-wizard-island.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+<div class="result-item"><div class="result-label">TRELLIS.2</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="compa/trellis2/05-miniature-architecture/1-floating-wizard-island.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="compa/trellis2/05-miniature-architecture/1-floating-wizard-island.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+<div class="result-item"><div class="result-label">Pixal3D</div><div class=" split-viewer">
+  <model-viewer class="sv-textured" camera-orbit="180deg 90deg auto" data-src="compa/pixal3d/05-miniature-architecture/1-floating-wizard-island.glb" shadow-intensity="1" environment-image="neutral" exposure="1.0" interaction-prompt="none" style="clip-path:inset(0 0 0 50%);"></model-viewer>
+  <model-viewer class="sv-wireframe" camera-orbit="180deg 90deg auto" data-src="compa/pixal3d/05-miniature-architecture/1-floating-wizard-island.glb" shadow-intensity="0" environment-image="neutral" exposure="0.8" interaction-prompt="none" style="clip-path:inset(0 50% 0 0);"></model-viewer>
+  <div class="sv-slider"><div class="sv-line"></div><div class="sv-handle">⇔</div></div>
+</div></div>
+</div>
+    </section>
+
+    <!-- Citation -->
+    <section id="citation">
+        <div class="fade-in">
+            <div class="section-label">Citation</div>
+            <p class="section-desc">
+                If you find SDForcer useful in your research, please consider citing our paper.
+            </p>
+        </div>
+
+        <div class="citation-box fade-in">
+<pre><span class="todo">[TODO]</span> BibTeX</pre>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 SDForcer.</p>
+        <p class="template-credit">Template borrowed from <a href="https://ldyang694.github.io/projects/pixal3d/">Pixal3D</a> and <a href="https://logan0601.github.io/projects/topomesh/index.html">TopoMesh</a>.</p>
+    </footer>
+
+    <div class="viewer-modal-overlay" id="viewerModal" role="dialog" aria-modal="true" aria-label="Expanded result">
+        <div class="viewer-modal">
+            <button type="button" class="viewer-modal-close" id="modalClose" aria-label="Close 3D viewer">✕</button>
+            <div class="viewer-modal-content" id="modalContent"></div>
+        </div>
+    </div>
+    <script>
+(() => {
+    "use strict";
+
+    const viewerSources = [
+        "https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js",
+        "https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js",
+    ];
+    const decoderBase = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/";
+    const fileMessage = "3D requires HTTP. Run python -m http.server 8000 --bind 127.0.0.1 in the project folder and open http://127.0.0.1:8000.";
+    let viewerLibrary;
+    let libraryAttempt = 0;
+    let closeExpanded = null;
+
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            function complete(error) {
+                clearTimeout(timeout);
+                script.remove();
+                if (error) reject(error);
+                else resolve();
+            }
+            const timeout = setTimeout(() => complete(new Error("Viewer download timed out.")), 12000);
+            script.type = "module";
+            script.crossOrigin = "anonymous";
+            script.src = src;
+            script.onload = () => complete(customElements.get("model-viewer") ? null : new Error("Viewer did not initialize."));
+            script.onerror = () => complete(new Error("Viewer script could not load."));
+            document.head.append(script);
+        });
+    }
+
+    function ensureViewer() {
+        if (!viewerLibrary) {
+            viewerLibrary = (async () => {
+                const attempt = ++libraryAttempt;
+                for (const source of viewerSources) {
+                    if (customElements.get("model-viewer")) break;
+                    try {
+                        await loadScript(attempt === 1 ? source : source + "?retry=" + attempt);
+                    } catch {
+                        // Try the same pinned release from the other CDN.
+                    }
+                }
+                const Viewer = customElements.get("model-viewer");
+                if (!Viewer) throw new Error("3D viewer unavailable. Check your connection, then retry.");
+                Viewer.modelCacheSize = 0;
+                Viewer.dracoDecoderLocation = decoderBase;
+                Viewer.meshoptDecoderLocation = "https://cdn.jsdelivr.net/npm/meshoptimizer@0.21.0/meshopt_decoder.js";
+            })().catch(error => {
+                viewerLibrary = null;
+                throw error;
+            });
+        }
+        return viewerLibrary;
+    }
+
+    async function downloadModel(path, signal, report) {
+        const url = new URL(path, location.href);
+        if (url.origin !== location.origin || !/^(?:results|vae|compa)\/(?:[a-z0-9_.-]+\/)*[a-z0-9_.-]+\.glb$/i.test(path) ||
+            path.split("/").some(part => part === "." || part === "..")) {
+            throw new Error("Invalid local model path.");
+        }
+        const response = await fetch(url, {signal, mode: "same-origin", redirect: "error"});
+        if (!response.ok) throw new Error("Model download failed (HTTP " + response.status + ").");
+        if (!response.body) return response.blob();
+        const total = Number(response.headers.get("Content-Length"));
+        const reader = response.body.getReader();
+        const chunks = [];
+        let bytes = 0;
+        try {
+            while (true) {
+                const {done, value} = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                bytes += value.byteLength;
+                report(bytes, total);
+            }
+            return new Blob(chunks, {type: "model/gltf-binary"});
+        } finally {
+            reader.releaseLock();
+        }
+    }
+
+    function waitForModel(viewer, src, signal) {
+        return new Promise((resolve, reject) => {
+            const listeners = new AbortController();
+            const timeout = setTimeout(() => finish(new Error("Model decoding timed out. Try again.")), 90000);
+            function finish(error) {
+                clearTimeout(timeout);
+                listeners.abort();
+                signal.removeEventListener("abort", abort);
+                if (error) reject(error);
+                else resolve();
+            }
+            function abort() { finish(signal.reason); }
+            if (signal.aborted) { abort(); return; }
+            signal.addEventListener("abort", abort, {once: true});
+            viewer.addEventListener("load", () => finish(), {signal: listeners.signal});
+            viewer.addEventListener("error", () => finish(new Error("Could not render this model. Check WebGL and try again.")),
+                {signal: listeners.signal});
+            viewer.setAttribute("src", src);
+        });
+    }
+
+    function button(label, run) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "viewer-action";
+        item.textContent = label;
+        item.addEventListener("click", run);
+        return item;
+    }
+
+    function statusElement() {
+        const status = document.createElement("p");
+        status.className = "viewer-status";
+        status.setAttribute("role", "status");
+        return status;
+    }
+
+    function createSession() {
+        return {controller: new AbortController(), urls: new Set(), viewers: new Set()};
+    }
+
+    function endSession(session) {
+        session.controller.abort();
+        for (const viewer of session.viewers) viewer.removeAttribute("src");
+        for (const url of session.urls) URL.revokeObjectURL(url);
+    }
+
+    async function loadModels(session, viewers, report) {
+        if (location.protocol === "file:") throw new Error(fileMessage);
+        const signal = session.controller.signal;
+        report("Starting 3D viewer…");
+        await ensureViewer();
+        signal.throwIfAborted();
+        const progress = new Map();
+        const downloads = new Map();
+        let lastUpdate = 0;
+        for (const viewer of viewers) {
+            const path = viewer.dataset.src;
+            if (!downloads.has(path)) {
+                progress.set(path, [0, 0]);
+                downloads.set(path, downloadModel(path, signal, (bytes, total) => {
+                    progress.set(path, [bytes, total]);
+                    const now = performance.now();
+                    if (now - lastUpdate < 125) return;
+                    lastUpdate = now;
+                    const counters = [...progress.values()];
+                    const downloaded = counters.reduce((sum, [n]) => sum + n, 0);
+                    const known = counters.every(([, size]) => size > 0);
+                    const totalBytes = counters.reduce((sum, [, size]) => sum + size, 0);
+                    const label = downloads.size === 1 ? "Downloading model… " : "Downloading models… ";
+                    report(label + (known ? Math.min(100, Math.floor(100 * downloaded / totalBytes)) + "%"
+                        : (downloaded / 1048576).toFixed(1) + " MiB"));
+                }).then(async blob => {
+                    const header = new DataView(await blob.slice(0, 12).arrayBuffer());
+                    signal.throwIfAborted();
+                    if (header.byteLength !== 12 || header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== blob.size) {
+                        throw new Error("The server did not return a complete GLB file.");
+                    }
+                    const objectURL = URL.createObjectURL(blob);
+                    session.urls.add(objectURL);
+                    return objectURL;
+                }));
+            }
+        }
+        report(downloads.size === 1 ? "Downloading model…" : "Downloading models…");
+        const downloaded = Promise.all(downloads.values()).then(() => {
+            signal.throwIfAborted();
+            report(downloads.size === 1 ? "Decoding model…" : "Decoding models…");
+        });
+        // Start rendering each model as soon as its file is available.
+        const rendered = Promise.all(viewers.map(async viewer => {
+            const src = await downloads.get(viewer.dataset.src);
+            signal.throwIfAborted();
+            session.viewers.add(viewer);
+            await waitForModel(viewer, src, signal);
+        }));
+        await Promise.all([downloaded, rendered]);
+    }
+
+    function disposeModel(model) {
+        const geometry = new Set();
+        const materials = new Set();
+        const textures = new Set();
+        model.traverse(node => {
+            if (node.geometry) geometry.add(node.geometry);
+            for (const material of [].concat(node.material || [])) {
+                materials.add(material);
+                for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+            }
+        });
+        const images = new Set([...textures].map(texture => texture.source.data));
+        for (const item of [...geometry, ...materials, ...textures]) item.dispose();
+        for (const image of images) image?.close?.();
+    }
+
+    async function normalLayer(pair, signal) {
+        const {gray, surface} = pair;
+        const [three, {GLTFLoader}, {DRACOLoader}, {MeshoptDecoder}] = await Promise.all([
+            import("three"),
+            import("three/addons/loaders/GLTFLoader.js"),
+            import("three/addons/loaders/DRACOLoader.js"),
+            import("three/addons/libs/meshopt_decoder.module.js"),
+        ]);
+        signal.throwIfAborted();
+        const decoder = new DRACOLoader().setDecoderPath(decoderBase);
+        const loader = new GLTFLoader().setDRACOLoader(decoder).setMeshoptDecoder(MeshoptDecoder);
+        let model;
+        try {
+            ({scene: model} = await loader.loadAsync(gray.getAttribute("src")));
+        } finally {
+            decoder.dispose();
+        }
+        if (signal.aborted) {
+            disposeModel(model);
+            signal.throwIfAborted();
+        }
+        const scene = new three.Scene();
+        const camera = new three.PerspectiveCamera(30, 1, .01, 1000);
+        const target = new three.Vector3();
+        const renderer = new three.WebGLRenderer({antialias: true});
+        renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+        renderer.setClearColor(0x0d0d14);
+        const canvas = renderer.domElement;
+        canvas.className = "viewer-normal-layer";
+        let lastWidth = 0;
+        let lastHeight = 0;
+        const material = new three.MeshNormalMaterial({side: three.DoubleSide});
+        scene.overrideMaterial = material;
+        scene.add(model);
+        surface.append(canvas);
+        const layer = {
+            render() {
+                const {clientWidth: width, clientHeight: height} = surface;
+                if (!width || !height) return;
+                const {x, y, z} = gray.getCameraTarget();
+                target.set(x, y, z);
+                camera.position.setFromSpherical(gray.getCameraOrbit()).add(target);
+                camera.fov = gray.getFieldOfView();
+                camera.aspect = width / height;
+                camera.lookAt(target);
+                camera.updateProjectionMatrix();
+                if (width !== lastWidth || height !== lastHeight) {
+                    renderer.setSize(width, height, false);
+                    lastWidth = width;
+                    lastHeight = height;
+                }
+                canvas.style.clipPath = gray.style.clipPath;
+                renderer.render(scene, camera);
+            },
+            dispose() {
+                canvas.remove();
+                material.dispose();
+                disposeModel(model);
+                renderer.dispose();
+                renderer.forceContextLoss();
+            },
+        };
+        // Register cleanup before returning, so closing during initialization
+        // also disposes a layer that finishes between promise callbacks.
+        signal.addEventListener("abort", layer.dispose, {once: true});
+        return layer;
+    }
+
+    function setupGroup(container, surfaces, item) {
+        const toolbar = document.createElement("div");
+        toolbar.className = "viewer-toolbar";
+        const status = statusElement();
+        const start = button("Load 3D", startLoading);
+        const close = button("× Close", () => reset());
+        const normal = button("Normal", toggleNormal);
+        const resetView = button("Reset", resetCamera);
+        const expand = item ? button("Expand", () => openExpanded(item, reset)) : null;
+        normal.setAttribute("aria-pressed", "false");
+        toolbar.append(start, close, normal, resetView);
+        if (expand) toolbar.append(expand);
+        toolbar.append(status);
+        container.prepend(toolbar);
+
+        let session = null;
+        let normalController = null;
+        let ready = false;
+        let leader = null;
+        let frame = 0;
+        let visible = false;
+        let lastMove = 0;
+        let lastFrame = 0;
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const visibility = new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            scheduleRotation();
+        });
+        visibility.observe(container);
+        const pairs = Array.from(surfaces, surface => ({
+            surface,
+            textured: surface.querySelector(".sv-textured"),
+            gray: surface.querySelector(".sv-wireframe"),
+            slider: surface.querySelector(".sv-slider"),
+            layer: null,
+        }));
+        const views = pairs.flatMap(pair => [pair.textured, pair.gray]);
+        const initialCameras = new Map();
+
+        function controls() {
+            start.hidden = Boolean(session);
+            close.hidden = !session;
+            close.textContent = ready ? "× Close" : "Cancel";
+            normal.hidden = !ready;
+            resetView.hidden = !ready;
+            if (expand) expand.hidden = !ready;
+            for (const {slider} of pairs) slider.hidden = !ready;
+        }
+        function clearNormal() {
+            normalController?.abort();
+            normalController = null;
+            for (const pair of pairs) {
+                pair.layer = null;
+                pair.gray.style.visibility = "";
+            }
+            normal.setAttribute("aria-pressed", "false");
+        }
+        function reset(message = "") {
+            clearNormal();
+            if (frame) cancelAnimationFrame(frame);
+            frame = 0;
+            if (session) endSession(session);
+            session = null;
+            leader = null;
+            ready = false;
+            for (const view of initialCameras.keys()) {
+                view.cameraTarget = view.getAttribute("camera-target") || "auto auto auto";
+            }
+            initialCameras.clear();
+            start.textContent = message && location.protocol !== "file:" ? "Retry 3D" : "Load 3D";
+            status.textContent = message;
+            controls();
+        }
+        async function startLoading() {
+            if (session) return;
+            const current = session = createSession();
+            controls();
+            try {
+                await loadModels(current, views, message => {
+                    if (session === current) status.textContent = message;
+                });
+                await Promise.all(views.map(view => view.updateComplete));
+                if (session !== current) return;
+                for (const view of views) {
+                    initialCameras.set(view, {
+                        target: view.getCameraTarget(),
+                        radius: view.getCameraOrbit().radius,
+                    });
+                }
+                for (const {gray} of pairs) {
+                    for (const material of gray.model.materials) {
+                        const pbr = material.pbrMetallicRoughness;
+                        pbr.setBaseColorFactor([.55, .52, .50, 1]);
+                        pbr.setMetallicFactor(0);
+                        pbr.setRoughnessFactor(.7);
+                        pbr.baseColorTexture.setTexture(null);
+                        pbr.metallicRoughnessTexture.setTexture(null);
+                    }
+                }
+                ready = true;
+                leader = pairs[0].textured;
+                resetCamera();
+                lastMove = performance.now();
+                scheduleRotation();
+                status.textContent = "";
+                controls();
+            } catch (error) {
+                if (session === current) reset(error instanceof TypeError ? "Model download failed. Check your connection, then retry." : error.message);
+            }
+        }
+        async function toggleNormal() {
+            if (normalController) {
+                clearNormal();
+                status.textContent = "";
+                return;
+            }
+            const controller = normalController = new AbortController();
+            normal.setAttribute("aria-pressed", "true");
+            status.textContent = "Preparing normals…";
+            try {
+                await Promise.all(pairs.map(async pair => {
+                    const layer = await normalLayer(pair, controller.signal);
+                    if (controller.signal.aborted) return;
+                    pair.layer = layer;
+                    pair.gray.style.visibility = "hidden";
+                    layer.render();
+                }));
+                if (normalController === controller) status.textContent = "";
+            } catch {
+                if (normalController !== controller) return;
+                clearNormal();
+                status.textContent = "Normal view failed. Click Normal to retry.";
+            }
+        }
+        function updateCamera(from) {
+            if (!ready || from !== leader) return;
+            const {theta, phi, radius} = from.getCameraOrbit();
+            const fov = from.getFieldOfView() + "deg";
+            const target = from.getCameraTarget();
+            const initial = initialCameras.get(from);
+            const dx = target.x - initial.target.x;
+            const dy = target.y - initial.target.y;
+            const dz = target.z - initial.target.z;
+            for (const view of views) {
+                if (view === from) continue;
+                const camera = initialCameras.get(view);
+                // Match the motion while preserving each model's fitted scale.
+                const scale = initial.radius > 0 ? camera.radius / initial.radius : 1;
+                const center = camera.target;
+                view.cameraOrbit = theta + "rad " + phi + "rad " + (radius * scale) + "m";
+                view.fieldOfView = fov;
+                view.cameraTarget = (center.x + dx * scale) + "m " + (center.y + dy * scale) + "m "
+                    + (center.z + dz * scale) + "m";
+                view.jumpCameraToGoal();
+            }
+            const activeNormal = normalController;
+            if (activeNormal) {
+                // model-viewer applies camera changes asynchronously.
+                Promise.all(pairs.map(pair => pair.gray.updateComplete)).then(() => {
+                    if (normalController === activeNormal && from === leader) {
+                        for (const pair of pairs) pair.layer?.render();
+                    }
+                });
+            }
+        }
+        function scheduleRotation() {
+            if (frame || !ready || !visible || reducedMotion.matches) return;
+            frame = requestAnimationFrame(rotate);
+        }
+        function rotate(now) {
+            frame = 0;
+            if (!ready || !visible || reducedMotion.matches) return;
+            if (now - lastMove > 2000 && now - lastFrame >= 32) {
+                const {theta, phi, radius} = leader.getCameraOrbit();
+                leader.cameraOrbit = (theta + .012) + "rad " + phi + "rad " + radius + "m";
+                leader.jumpCameraToGoal();
+                lastFrame = now;
+            }
+            scheduleRotation();
+        }
+        function resetCamera() {
+            lastMove = performance.now();
+            const from = leader;
+            const current = session;
+            from.cameraOrbit = from.dataset.orbit;
+            from.cameraTarget = initialCameras.get(from).target.toString();
+            from.fieldOfView = "auto";
+            from.jumpCameraToGoal();
+            from.updateComplete.then(() => {
+                if (session === current) updateCamera(from);
+            });
+        }
+        function setSplit(pair, percent) {
+            pair.slider.style.left = percent + "%";
+            pair.slider.setAttribute("aria-valuenow", Math.round(percent));
+            pair.textured.style.clipPath = "inset(0 0 0 " + percent + "%)";
+            pair.gray.style.clipPath = "inset(0 " + (100 - percent) + "% 0 0)";
+            pair.layer?.render();
+        }
+        for (const pair of pairs) {
+            const {surface, textured, gray, slider} = pair;
+            for (const viewer of [textured, gray]) {
+                viewer.setAttribute("camera-controls", "");
+                viewer.setAttribute("touch-action", "pan-y");
+                viewer.setAttribute("loading", "eager");
+                viewer.dataset.orbit = viewer.getAttribute("camera-orbit");
+                viewer.addEventListener("camera-change", event => {
+                    if (event.detail.source === "user-interaction") {
+                        leader = viewer;
+                        lastMove = performance.now();
+                    }
+                    updateCamera(viewer);
+                });
+            }
+            slider.tabIndex = 0;
+            slider.setAttribute("role", "slider");
+            slider.setAttribute("aria-label", "Textured and geometry split");
+            slider.setAttribute("aria-valuemin", "5");
+            slider.setAttribute("aria-valuemax", "95");
+            setSplit(pair, 50);
+            function move(percent) {
+                const value = Math.max(5, Math.min(95, percent));
+                const sync = document.getElementById("syncSliderToggle").checked;
+                for (const view of sync ? pairs : [pair]) setSplit(view, value);
+            }
+            function track(event) {
+                const rect = surface.getBoundingClientRect();
+                move((event.clientX - rect.left) / rect.width * 100);
+            }
+            slider.addEventListener("pointerdown", event => {
+                slider.setPointerCapture(event.pointerId);
+                track(event);
+            });
+            slider.addEventListener("pointermove", event => {
+                if (slider.hasPointerCapture(event.pointerId)) track(event);
+            });
+            slider.addEventListener("keydown", event => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                event.preventDefault();
+                move(Number(slider.getAttribute("aria-valuenow")) + (event.key === "ArrowLeft" ? -5 : 5));
+            });
+        }
+        controls();
+    }
+
+    const expanded = document.getElementById("viewerModal");
+    const expandedContent = document.getElementById("modalContent");
+    function openExpanded(item, unload) {
+        const placeholder = document.createElement("div");
+        item.before(placeholder);
+        expandedContent.append(item);
+        expanded.classList.add("active");
+        closeExpanded = () => {
+            unload();
+            placeholder.replaceWith(item);
+            expanded.classList.remove("active");
+            closeExpanded = null;
+        };
+        document.getElementById("modalClose").focus();
+    }
+    document.getElementById("modalClose").addEventListener("click", () => closeExpanded?.());
+    expanded.addEventListener("click", event => {
+        if (event.target === expanded) closeExpanded?.();
+    });
+
+    const vae = document.getElementById("vaeModal");
+    const vaeBody = document.getElementById("vaeBody");
+    const vaeClose = vae.querySelector(".vae-close");
+    let vaeSession = null;
+    let vaeCard = null;
+    function closeVae() {
+        if (vaeSession) endSession(vaeSession);
+        vaeSession = null;
+        vaeBody.replaceChildren();
+        vae.classList.remove("open");
+        document.body.style.overflow = "";
+        vaeCard?.focus();
+        vaeCard = null;
+    }
+    async function openVae(card) {
+        closeVae();
+        vaeCard = card;
+        const current = vaeSession = createSession();
+        document.getElementById("vaeTitle").textContent = card.dataset.name;
+        const pane = document.createElement("div");
+        pane.className = "vae-pane";
+        const status = statusElement();
+        const viewer = document.createElement("model-viewer");
+        viewer.dataset.src = card.dataset.recon;
+        for (const [key, value] of Object.entries({
+            "camera-controls": "", "camera-orbit": "180deg 75deg auto", "environment-image": "neutral",
+            "exposure": ".9", "interaction-prompt": "none", "loading": "eager",
+        })) viewer.setAttribute(key, value);
+        pane.append(viewer, status);
+        vaeBody.replaceChildren(pane);
+        vae.classList.add("open");
+        document.body.style.overflow = "hidden";
+        vaeClose.focus();
+        try {
+            await loadModels(current, [viewer], message => {
+                if (current === vaeSession) status.textContent = message;
+            });
+            if (current !== vaeSession) return;
+            for (const material of viewer.model.materials) material.setDoubleSided(true);
+            status.textContent = "";
+        } catch (error) {
+            if (current !== vaeSession) return;
+            endSession(current);
+            status.textContent = error.message;
+            if (location.protocol !== "file:") status.after(button("Retry 3D", () => openVae(card)));
+        }
+    }
+    vaeClose.addEventListener("click", closeVae);
+    vae.addEventListener("click", event => {
+        if (event.target === vae) closeVae();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        if (vaeSession) closeVae();
+        else closeExpanded?.();
+    });
+    for (const card of document.querySelectorAll(".vae-card")) card.addEventListener("click", () => openVae(card));
+    for (const item of document.querySelectorAll(".results-gallery-item")) {
+        const surface = item.querySelector(".split-viewer");
+        if (surface) setupGroup(surface, [surface], item);
+    }
+    for (const row of document.querySelectorAll(".results-row")) {
+        const surfaces = row.querySelectorAll(".split-viewer");
+        if (surfaces.length) setupGroup(row, surfaces);
+    }
+
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add("visible");
+            observer.unobserve(entry.target);
+        }
+    }, {threshold: .08});
+    for (const node of document.querySelectorAll(".fade-in")) observer.observe(node);
+})();
+
+    </script>
+</body>
+</html>

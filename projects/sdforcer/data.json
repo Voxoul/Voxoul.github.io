@@ -1,0 +1,227 @@
+{
+ "name": "SDForcer",
+ "vae_desc": "Shape VAE at resolution 1024: reconstructions of our image-to-3D meshes and of held-out TexVerse objects.",
+ "vae": [
+  {
+   "title": "Characters",
+   "items": [
+    {
+     "name": "4-dwarf-artisan",
+     "recon": "vae/01-cg-characters__4-dwarf-artisan.glb",
+     "thumb": "vae/01-cg-characters__4-dwarf-artisan.jpg"
+    },
+    {
+     "name": "TexVerse e636b1fc",
+     "recon": "vae/175_e636b1fced0d420fb4f010bc7c0b7c40_4096.glb",
+     "thumb": "vae/175_e636b1fced0d420fb4f010bc7c0b7c40_4096.jpg"
+    }
+   ]
+  },
+  {
+   "title": "Anime Characters",
+   "items": [
+    {
+     "name": "5-mecha-girl",
+     "recon": "vae/02-anime-characters__5-mecha-girl.glb",
+     "thumb": "vae/02-anime-characters__5-mecha-girl.jpg"
+    },
+    {
+     "name": "4-catgirl-adventurer",
+     "recon": "vae/02-anime-characters__4-catgirl-adventurer.glb",
+     "thumb": "vae/02-anime-characters__4-catgirl-adventurer.jpg"
+    }
+   ]
+  },
+  {
+   "title": "Furniture",
+   "items": [
+    {
+     "name": "1-baroque-armchair",
+     "recon": "vae/04-furniture__1-baroque-armchair.glb",
+     "thumb": "vae/04-furniture__1-baroque-armchair.jpg"
+    },
+    {
+     "name": "TexVerse 74ed1d5f",
+     "recon": "vae/91_74ed1d5f57794034976066c0a8790ee1_2048.glb",
+     "thumb": "vae/91_74ed1d5f57794034976066c0a8790ee1_2048.jpg"
+    }
+   ]
+  },
+  {
+   "title": "Architecture",
+   "items": [
+    {
+     "name": "1-floating-wizard-island",
+     "recon": "vae/05-miniature-architecture__1-floating-wizard-island.glb",
+     "thumb": "vae/05-miniature-architecture__1-floating-wizard-island.jpg"
+    },
+    {
+     "name": "TexVerse 974394f6",
+     "recon": "vae/114_974394f649554fc38d82585b22f10a2d_4096.glb",
+     "thumb": "vae/114_974394f649554fc38d82585b22f10a2d_4096.jpg"
+    }
+   ]
+  },
+  {
+   "title": "Creatures",
+   "items": [
+    {
+     "name": "1-eldritch-deity",
+     "recon": "vae/07-creatures__1-eldritch-deity.glb",
+     "thumb": "vae/07-creatures__1-eldritch-deity.jpg"
+    },
+    {
+     "name": "TexVerse 86ad83ef",
+     "recon": "vae/101_86ad83ef96914cf0bdea7948146aa1ce_1024.glb",
+     "thumb": "vae/101_86ad83ef96914cf0bdea7948146aa1ce_1024.jpg"
+    }
+   ]
+  },
+  {
+   "title": "Machinery & Vehicles",
+   "items": [
+    {
+     "name": "3-retro-robot",
+     "recon": "vae/08-machinery-vehicles__3-retro-robot.glb",
+     "thumb": "vae/08-machinery-vehicles__3-retro-robot.jpg"
+    },
+    {
+     "name": "TexVerse 8b36ff16",
+     "recon": "vae/106_8b36ff16d9de44b5b738bf27e0ba4245_4096.glb",
+     "thumb": "vae/106_8b36ff16d9de44b5b738bf27e0ba4245_4096.jpg"
+    }
+   ]
+  }
+ ],
+ "results": [
+  {
+   "title": "Characters",
+   "items": [
+    {
+     "name": "1-silver-knight",
+     "img": "results/01-cg-characters/1-silver-knight.png",
+     "glb": "results/01-cg-characters/1-silver-knight.glb"
+    },
+    {
+     "name": "4-dwarf-artisan",
+     "img": "results/01-cg-characters/4-dwarf-artisan.png",
+     "glb": "results/01-cg-characters/4-dwarf-artisan.glb"
+    }
+   ]
+  },
+  {
+   "title": "Anime Characters",
+   "items": [
+    {
+     "name": "5-mecha-girl",
+     "img": "results/02-anime-characters/5-mecha-girl.png",
+     "glb": "results/02-anime-characters/5-mecha-girl.glb"
+    },
+    {
+     "name": "3-keqing",
+     "img": "results/02-anime-characters/3-keqing.png",
+     "glb": "results/02-anime-characters/3-keqing.glb"
+    }
+   ]
+  },
+  {
+   "title": "Furniture",
+   "items": [
+    {
+     "name": "1-baroque-armchair",
+     "img": "results/04-furniture/1-baroque-armchair.png",
+     "glb": "results/04-furniture/1-baroque-armchair.glb"
+    },
+    {
+     "name": "3-watchmaker-desk",
+     "img": "results/04-furniture/3-watchmaker-desk.png",
+     "glb": "results/04-furniture/3-watchmaker-desk.glb"
+    }
+   ]
+  },
+  {
+   "title": "Architecture",
+   "items": [
+    {
+     "name": "1-floating-wizard-island",
+     "img": "results/05-miniature-architecture/1-floating-wizard-island.png",
+     "glb": "results/05-miniature-architecture/1-floating-wizard-island.glb"
+    },
+    {
+     "name": "2-chinese-temple",
+     "img": "results/06-buildings/2-chinese-temple.png",
+     "glb": "results/06-buildings/2-chinese-temple.glb"
+    }
+   ]
+  },
+  {
+   "title": "Creatures",
+   "items": [
+    {
+     "name": "1-eldritch-deity",
+     "img": "results/07-creatures/1-eldritch-deity.png",
+     "glb": "results/07-creatures/1-eldritch-deity.glb"
+    },
+    {
+     "name": "2-obsidian-dragon",
+     "img": "results/07-creatures/2-obsidian-dragon.png",
+     "glb": "results/07-creatures/2-obsidian-dragon.glb"
+    }
+   ]
+  },
+  {
+   "title": "Machinery & Vehicles",
+   "items": [
+    {
+     "name": "2-exploration-mech",
+     "img": "results/08-machinery-vehicles/2-exploration-mech.png",
+     "glb": "results/08-machinery-vehicles/2-exploration-mech.glb"
+    },
+    {
+     "name": "3-retro-robot",
+     "img": "results/08-machinery-vehicles/3-retro-robot.png",
+     "glb": "results/08-machinery-vehicles/3-retro-robot.glb"
+    }
+   ]
+  }
+ ],
+ "comparison_methods": [
+  "Ours",
+  "TRELLIS.2",
+  "Pixal3D"
+ ],
+ "comparisons": [
+  {
+   "img": "results/01-cg-characters/1-silver-knight.png",
+   "glb": {
+    "Ours": "results/01-cg-characters/1-silver-knight.glb",
+    "TRELLIS.2": "compa/trellis2/01-cg-characters/1-silver-knight.glb",
+    "Pixal3D": "compa/pixal3d/01-cg-characters/1-silver-knight.glb"
+   }
+  },
+  {
+   "img": "results/08-machinery-vehicles/3-retro-robot.png",
+   "glb": {
+    "Ours": "results/08-machinery-vehicles/3-retro-robot.glb",
+    "TRELLIS.2": "compa/trellis2/08-machinery-vehicles/3-retro-robot.glb",
+    "Pixal3D": "compa/pixal3d/08-machinery-vehicles/3-retro-robot.glb"
+   }
+  },
+  {
+   "img": "results/04-furniture/1-baroque-armchair.png",
+   "glb": {
+    "Ours": "results/04-furniture/1-baroque-armchair.glb",
+    "TRELLIS.2": "compa/trellis2/04-furniture/1-baroque-armchair.glb",
+    "Pixal3D": "compa/pixal3d/04-furniture/1-baroque-armchair.glb"
+   }
+  },
+  {
+   "img": "results/05-miniature-architecture/1-floating-wizard-island.png",
+   "glb": {
+    "Ours": "results/05-miniature-architecture/1-floating-wizard-island.glb",
+    "TRELLIS.2": "compa/trellis2/05-miniature-architecture/1-floating-wizard-island.glb",
+    "Pixal3D": "compa/pixal3d/05-miniature-architecture/1-floating-wizard-island.glb"
+   }
+  }
+ ]
+}
