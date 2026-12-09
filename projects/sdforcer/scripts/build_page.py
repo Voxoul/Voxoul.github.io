@@ -243,7 +243,13 @@ s = sub(r'    <!-- Method -->\s*<section id="method">.*?</section>\s*(?=<!-- Cit
         '    ', s)
 s = sub(r'<!-- VAE -->', method_section.lstrip() + '    <!-- VAE -->', s)
 s = sub(r'If you find Pixal3D useful', f'If you find {NAME} useful', s)
-s = sub(r'<pre>@article\{li2026pixal3d,.*?</pre>', f'<pre>{TODO} BibTeX</pre>', s)
+bibtex = """<pre>@article{cao2026sdforcer,
+  title   = {SDForcer: Cell-Local Surface-Distance Forcing for O-Voxel Shape Autoencoding},
+  author  = {Cao, Shengming and Zhang, Jiaming and Wang, Zhenkai and Ma, Yuchi and Hou, Xinglin},
+  journal = {arXiv preprint arXiv:2612.12775},
+  year    = {2026}
+}</pre>"""
+s = sub(r'<pre>@article\{li2026pixal3d,.*?</pre>', bibtex, s)
 s = sub(r'<p>&copy; 2026 Pixal3D.</p>',
         f'<p>&copy; 2026 {NAME}.</p>\n'
         '        <p class="template-credit">Template borrowed from '
