@@ -95,7 +95,7 @@ hero = f'''<div class="hero-content">
                     <a href="#comparisons" class="btn btn-lilac">Comparisons to others <span aria-hidden="true">↘</span></a>
                 </div>
                 <ul class="hero-resources">
-                    <li><a href="#">arXiv</a></li>
+                    <li><a href="https://arxiv.org/abs/2612.12775">arXiv</a></li>
                     <li><a href="https://github.com/Voxoul/SDForcer">Code</a></li>
                     <li><a href="https://huggingface.co/Voxoul/SDForcer">Model</a></li>
                 </ul>
