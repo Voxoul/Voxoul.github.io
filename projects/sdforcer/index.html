@@ -1363,8 +1363,16 @@ nav {
 }
 
 .hero-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: fit-content;
+    max-width: 100%;
     justify-content: flex-start;
     gap: 10px;
+}
+
+.hero-buttons .btn {
+    justify-content: center;
 }
 
 .btn {
@@ -1372,6 +1380,18 @@ nav {
     border: 1.5px solid var(--ink);
     border-radius: 5px;
     font-weight: 750;
+}
+
+.btn-amber {
+    background: #ffe8b3;
+    color: var(--ink);
+    box-shadow: 3px 3px var(--ink);
+}
+
+.btn-amber:hover {
+    background: #ffdc8f;
+    transform: translateY(-2px);
+    box-shadow: 4px 5px var(--ink);
 }
 
 .btn-primary {
@@ -1879,6 +1899,24 @@ footer a {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.video-frame {
+    width: 100%;
+    max-width: 960px;
+    margin-inline: auto;
+    border: 1.5px solid var(--ink);
+    border-radius: 7px;
+    box-shadow: 3px 3px var(--lilac);
+    background: #14111f;
+    overflow: hidden;
+}
+
+.video-frame video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+}
     </style>
 </head>
 <body>
@@ -1893,6 +1931,7 @@ footer a {
             <ul class="nav-links">
                 <li><a href="#abstract">Abstract</a></li>
                 <li><a href="#method">Method</a></li>
+                <li><a href="#video">Video</a></li>
                 <li><a href="#vae">VAE</a></li>
                 <li><a href="#results">Results</a></li>
                 <li><a href="#comparisons">Comparisons</a></li>
@@ -1909,6 +1948,7 @@ footer a {
                 <h1 aria-label="SDForcer: Cell-Local Surface-Distance Forcing for O-Voxel Shape Autoencoding">SDForcer <span class="hero-paper-title">Cell-Local Surface-Distance Forcing for O-Voxel Shape Autoencoding</span></h1>
                 <p class="hero-authors">Shengming Cao, Jiaming Zhang, Zhenkai Wang, Yuchi Ma, Xinglin Hou</p>
                 <div class="hero-buttons">
+                    <a href="#video" class="btn btn-amber">Demo Video <span aria-hidden="true">↘</span></a>
                     <a href="#vae" class="btn btn-primary">VAE Reconstruction <span aria-hidden="true">↘</span></a>
                     <a href="#results" class="btn btn-mint">Image-to-3D Results <span aria-hidden="true">↘</span></a>
                     <a href="#comparisons" class="btn btn-lilac">Comparisons to others <span aria-hidden="true">↘</span></a>
@@ -1969,6 +2009,24 @@ footer a {
                          alt="Four local supervision terms act on corner magnitudes, edge crossings, ground-truth and predicted dual vertices.">
                 </a>
             </figure>
+        </div>
+    </section>
+
+    <!-- Video -->
+    <section id="video">
+        <div class="fade-in">
+            <div class="section-label">Video</div>
+            <p class="section-desc">
+                An animated intuition for cell-local anchor distance constraints in O-Voxel, followed by an
+                end-to-end showcase taking two single input images (Mecha Girl and Eldritch Deity) through
+                SDForcer image-to-3D generation, mesh rigging, and an animated 3D duel scene.
+            </p>
+        </div>
+        <div class="video-frame fade-in">
+            <video controls playsinline preload="metadata" width="1280" height="720">
+                <source src="assets/c547a0b17f2fbfeefe9e1ecc2dcb63b2.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
         </div>
     </section>
 

@@ -83,6 +83,7 @@ s = sub(r'        /\* Video \*/.*?(?=        \.hero-buttons \{)', '', s)
 s = sub(r'<li><a href="#abstract">Abstract</a></li>',
         '<li><a href="#abstract">Abstract</a></li>\n'
         '                <li><a href="#method">Method</a></li>\n'
+        '                <li><a href="#video">Video</a></li>\n'
         '                <li><a href="#vae">VAE</a></li>', s)
 hero = f'''<div class="hero-content">
             <div class="hero-copy">
@@ -90,6 +91,7 @@ hero = f'''<div class="hero-content">
                 <h1 aria-label="{PAPER_TITLE}">{NAME} <span class="hero-paper-title">{PAPER_SUBTITLE}</span></h1>
                 <p class="hero-authors">Shengming Cao, Jiaming Zhang, Zhenkai Wang, Yuchi Ma, Xinglin Hou</p>
                 <div class="hero-buttons">
+                    <a href="#video" class="btn btn-amber">Demo Video <span aria-hidden="true">↘</span></a>
                     <a href="#vae" class="btn btn-primary">VAE Reconstruction <span aria-hidden="true">↘</span></a>
                     <a href="#results" class="btn btn-mint">Image-to-3D Results <span aria-hidden="true">↘</span></a>
                     <a href="#comparisons" class="btn btn-lilac">Comparisons to others <span aria-hidden="true">↘</span></a>
@@ -239,9 +241,28 @@ method_section = """    <!-- Method -->
     </section>
 
 """
+video_section = """    <!-- Video -->
+    <section id="video">
+        <div class="fade-in">
+            <div class="section-label">Video</div>
+            <p class="section-desc">
+                An animated intuition for cell-local anchor distance constraints in O-Voxel, followed by an
+                end-to-end showcase taking two single input images (Mecha Girl and Eldritch Deity) through
+                SDForcer image-to-3D generation, mesh rigging, and an animated 3D duel scene.
+            </p>
+        </div>
+        <div class="video-frame fade-in">
+            <video controls playsinline preload="metadata" width="1280" height="720">
+                <source src="assets/c547a0b17f2fbfeefe9e1ecc2dcb63b2.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </section>
+
+"""
 s = sub(r'    <!-- Method -->\s*<section id="method">.*?</section>\s*(?=<!-- Citation -->)',
         '    ', s)
-s = sub(r'<!-- VAE -->', method_section.lstrip() + '    <!-- VAE -->', s)
+s = sub(r'<!-- VAE -->', method_section.lstrip() + video_section + '    <!-- VAE -->', s)
 s = sub(r'If you find Pixal3D useful', f'If you find {NAME} useful', s)
 bibtex = """<pre>@article{cao2026sdforcer,
   title   = {SDForcer: Cell-Local Surface-Distance Forcing for O-Voxel Shape Autoencoding},

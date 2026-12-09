@@ -138,8 +138,16 @@ nav {
 }
 
 .hero-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: fit-content;
+    max-width: 100%;
     justify-content: flex-start;
     gap: 10px;
+}
+
+.hero-buttons .btn {
+    justify-content: center;
 }
 
 .btn {
@@ -147,6 +155,18 @@ nav {
     border: 1.5px solid var(--ink);
     border-radius: 5px;
     font-weight: 750;
+}
+
+.btn-amber {
+    background: #ffe8b3;
+    color: var(--ink);
+    box-shadow: 3px 3px var(--ink);
+}
+
+.btn-amber:hover {
+    background: #ffdc8f;
+    transform: translateY(-2px);
+    box-shadow: 4px 5px var(--ink);
 }
 
 .btn-primary {
@@ -653,4 +673,22 @@ footer a {
     .method-figures {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+.video-frame {
+    width: 100%;
+    max-width: 960px;
+    margin-inline: auto;
+    border: 1.5px solid var(--ink);
+    border-radius: 7px;
+    box-shadow: 3px 3px var(--lilac);
+    background: #14111f;
+    overflow: hidden;
+}
+
+.video-frame video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
 }
